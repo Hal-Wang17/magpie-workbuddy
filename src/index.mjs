@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { accountContext, sameAccount, toAuth, toLogin } from './account.mjs'
 import { baseURL, configure, provider } from './catalog.mjs'
 import { run } from './host.mjs'
-import { browserMethod } from './login.mjs'
+import { browserMethod, desktopMethod, credentialMethod, importFiles } from './login.mjs'
 import { usageCard, checkinCard } from './reports.mjs'
 import { workbuddyFetch } from './request.mjs'
 
@@ -29,7 +29,12 @@ export async function WorkBuddyPlugin({ client } = {}) {
     auth: {
       provider: 'workbuddy',
       icon,
-      methods: [browserMethod(run, toLogin)],
+      methods: [browserMethod(run, toLogin), desktopMethod(run, toLogin), credentialMethod(run, toLogin)],
+      importFrom: '选择 WorkBuddy .info 登录文件或凭据 JSON 文件',
+      importFroms: { zh: '选择 WorkBuddy .info 登录文件或凭据 JSON 文件' },
+      import(texts, { signal } = {}) {
+        return importFiles(run, toLogin, texts, { signal })
+      },
       same: sameAccount,
       async loader(getAuth) {
         return {
@@ -38,6 +43,13 @@ export async function WorkBuddyPlugin({ client } = {}) {
         }
       },
       async refresh(auth) {
+        // WorkBuddy refresh tokens are rotating/single-use. Accounts imported
+        // without a refresh token stay valid until expires and must not be
+        // force-refreshed (which would 401 and mark the account expired).
+        if (!auth.refresh) {
+          if ((Number(auth.expires) || 0) > Date.now() + 60_000) return auth
+          throw Object.assign(new Error('登录态已过期且没有刷新凭据，请重新导入或网页登录'), { status: 401, signIn: 'expired' })
+        }
         const context = accountContext(client, auth, undefined, true)
         await run('token.refresh', {}, context)
         return toAuth(context.record)

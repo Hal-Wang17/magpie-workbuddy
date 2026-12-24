@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { execute } from './bridge.mjs'
 import { network } from './network.mjs'
 import { createResources } from './resources.mjs'
+import { nativeCall } from './desktop.mjs'
 
 const locks = new Map()
 const stores = new Map()
@@ -115,6 +116,7 @@ export async function run(method, params = {}, context = {}) {
       case 'http.open':
       case 'http.read':
       case 'http.close': return http.handle(name, input)
+      case 'native.call': return nativeCall(input, context.desktopOptions)
       default: {
         if (name.startsWith('resource.')) return resources.handle(name, input)
         throw Object.assign(new Error('暂未接入 WorkBuddy 宿主接口 ' + name), { code: 'unsupported' })

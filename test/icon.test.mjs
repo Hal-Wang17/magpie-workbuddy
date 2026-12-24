@@ -11,7 +11,11 @@ test('both provider entries use the bundled official WorkBuddy SVG icon', async 
   const browser = await WorkBuddyPlugin()
   const gateway = await Agent2APIGatewayPlugin()
 
-  assert.match(svg.toString('utf8'), /^<svg width="40" height="40" viewBox="0 0 40 40"/)
+  const text = svg.toString('utf8')
+  assert.match(text, /^<svg width="280" height="280" viewBox="0 0 280 280"/)
+  assert.match(text, /rx="60\.4211"/)
+  assert.match(text, /#0EC8A9/i)
+  assert.match(text, /#01C886/i)
   assert.equal(manifest.magpie.icon, icon)
   assert.equal(browser.auth.icon, icon)
   assert.equal(gateway.auth.icon, icon)
