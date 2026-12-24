@@ -69,7 +69,7 @@ function selectSnapshot(dir) {
     if (match) backups.push(name)
   }
   backups.sort().reverse()
-  if (backups.length) return path.join(dir, backups[0].name)
+  if (backups.length) return path.join(dir, backups[0])
   throw Object.assign(new Error('未找到 WorkBuddy 本机登录态文件，请先在官方客户端登录'), { code: 'not_found' })
 }
 
