@@ -1,0 +1,17 @@
+{
+  "name": "magpie-workbuddy",
+  "version": "0.2.1",
+  "description": "WorkBuddy 国内版 · Magpie 网页登录与 Agent2API 本机网关",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "main": "./src/index.mjs",
+  "exports": "./src/index.mjs",
+  "repository": { "type": "git", "url": "git+https://github.com/Hal-Wang17/magpie-workbuddy.git" },
+  "scripts": { "test": "node --test" },
+  "files": ["src", "core", "agent2api-profile.json", "README.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "magpie": {
+    "name": "WorkBuddy 国内版",
+    "summary": { "zh": "WorkBuddy 国内版，支持网页登录或通过 Agent2API 本机网关对话。", "en": "WorkBuddy China via browser login or the local Agent2API gateway." }
+  }
+}
