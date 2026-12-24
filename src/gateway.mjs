@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { modelMap } from './catalog.mjs'
 
 const id = 'workbuddy-agent2api'
@@ -6,6 +7,7 @@ const profileType = 'magpie-workbuddy-agent2api/v1'
 const keyPattern = /^[\x21-\x7e]{1,512}$/
 const modelPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:/@+-]{0,199}$/
 const maxCatalogBytes = 2 * 1024 * 1024
+const icon = 'data:image/svg+xml;base64,' + readFileSync(new URL('../assets/logo.svg', import.meta.url)).toString('base64')
 
 function endpoint(options) {
   const port = options?.agent2apiPort ?? 3065
@@ -198,6 +200,7 @@ export async function Agent2APIGatewayPlugin(_input, options) {
     },
     auth: {
       provider: id,
+      icon,
       same(left, right) {
         const a = left?.metadata?.agent2apiSlot
         const b = right?.metadata?.agent2apiSlot

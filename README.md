@@ -1,6 +1,8 @@
-# WorkBuddy 国内版 · Magpie 插件 0.2.1
+# WorkBuddy 国内版 · Magpie 插件 0.2.2
 
 在 Magpie 中直接登录 WorkBuddy 国内版，或通过本机 Agent2API 使用已有账号池。两种入口可以同时启用。
+
+两个入口均使用 [WorkBuddy 官网](https://www.workbuddy.cn/)提供的官方 SVG 图标，随插件本地加载。
 
 | 入口 | 账号归属 | 需要运行 Agent2API | 功能 |
 | --- | --- | --- | --- |
@@ -17,7 +19,7 @@ magpie plugin add github:Hal-Wang17/magpie-workbuddy
 
 要在 Magpie 中独立使用，请选择「WorkBuddy 国内版」并完成官方网页登录，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy workbuddy` 切换。
 
-使用本机 Agent2API 账号池时，请按下一节设置网关。需要本地安装时，可下载 [发布页的插件 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.2.1)。
+使用本机 Agent2API 账号池时，请按下一节设置网关。需要本地安装时，可下载 [发布页的插件 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.2.2)。
 
 ## 使用 Agent2API 已有的 WorkBuddy 账号
 

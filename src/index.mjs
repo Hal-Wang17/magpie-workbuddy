@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { accountContext, sameAccount, toAuth, toLogin } from './account.mjs'
 import { baseURL, configure, provider } from './catalog.mjs'
 import { run } from './host.mjs'
@@ -8,6 +9,7 @@ import { workbuddyFetch } from './request.mjs'
 
 export { Agent2APIGatewayPlugin } from './gateway.mjs'
 
+const icon = 'data:image/svg+xml;base64,' + readFileSync(new URL('../assets/logo.svg', import.meta.url)).toString('base64')
 const rewards = new Map([['gift', '新手礼包'], ['compensation', '活动补偿']])
 
 export async function WorkBuddyPlugin({ client } = {}) {
@@ -26,6 +28,7 @@ export async function WorkBuddyPlugin({ client } = {}) {
     },
     auth: {
       provider: 'workbuddy',
+      icon,
       methods: [browserMethod(run, toLogin)],
       same: sameAccount,
       async loader(getAuth) {
