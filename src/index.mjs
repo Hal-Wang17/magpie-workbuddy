@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { accountContext, sameAccount, toAuth, toLogin } from './account.mjs'
 import { baseURL, configure, provider } from './catalog.mjs'
 import { run } from './host.mjs'
@@ -18,6 +19,11 @@ export async function WorkBuddyPlugin({ client } = {}) {
   return {
     config: configure,
     provider: provider(client),
+    'chat.headers'({ model, sessionID }, { headers }) {
+      if (model?.providerID !== 'workbuddy' || typeof sessionID !== 'string' || !sessionID) return
+      // Magpie passes its session ID to this hook, outside the fetch request.
+      headers['x-magpie-session'] = createHash('sha256').update(sessionID).digest('hex')
+    },
     auth: {
       provider: 'workbuddy',
       methods: [browserMethod(run, toLogin)],
