@@ -1,8 +1,8 @@
-# WorkBuddy 国内版 · Magpie 插件 0.3.0
+# WorkBuddy 国内版 · Magpie 插件 0.3.1
 
-在 Magpie 中直接登录 WorkBuddy 国内版，或通过本机 Agent2API 使用已有账号池。两种入口可以同时启用。
+在 Magpie 中直接登录 WorkBuddy 国内版，或通过本机 Agent2API 使用已有账号池。安装后默认只显示 `workbuddy` 账号入口，登录窗口会先让你选择三种方式。需要已有网关 Key 的连接时，再按需开启 Agent2API 兼容入口。
 
-两个入口均使用 [WorkBuddy 官网提供的方形绿色标志](https://static.workbuddy.cn/web/agents/59a39545871add6c3f216d728a51b8c6b4ed9656/assets/workbuddy.svg)，原始 SVG 未作改写，随插件本地加载。
+使用 [WorkBuddy 官网提供的方形绿色标志](https://static.workbuddy.cn/web/agents/59a39545871add6c3f216d728a51b8c6b4ed9656/assets/workbuddy.svg)，原始 SVG 未作改写，随插件本地加载。
 
 | 入口 | 账号归属 | 需要运行 Agent2API | 功能 |
 | --- | --- | --- | --- |
@@ -11,19 +11,21 @@
 
 ## 从 GitHub 安装
 
-在 Magpie 的「插件」中添加 `github:Hal-Wang17/magpie-workbuddy`，或在终端运行以下命令。
+在 Magpie 的「插件」中添加 `github:Hal-Wang17/magpie-workbuddy#v0.3.1`，或在终端运行以下命令。
 
 ```powershell
-magpie plugin add github:Hal-Wang17/magpie-workbuddy
+magpie plugin add github:Hal-Wang17/magpie-workbuddy#v0.3.1
 ```
 
-要在 Magpie 中独立使用，请选择「WorkBuddy 国内版」并完成网页登录、导入本机登录态或导入凭据文件，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy workbuddy` 切换。
+要在 Magpie 中独立使用，请选择「WorkBuddy 国内版」并完成网页登录、导入本机登录态或导入凭据文件，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy#v0.3.1 workbuddy` 切换。
 
-使用本机 Agent2API 账号池时，请按下一节设置网关。需要本地安装时，可下载 [发布页的插件 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.3.0)。
+使用本机 Agent2API 账号池时，请按下一节设置网关。需要本地安装时，可下载 [发布页的插件 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.3.1)。
 
 ## 使用 Agent2API 已有的 WorkBuddy 账号
 
-1. 安装本插件。启动本机 Agent2API，在「网关 API Key」中新建一把专用于 Magpie 的密钥，**只允许 WorkBuddy 国内版**。检查要使用的账号已在 Agent2API 启用，并按需限制可用模型和用量。请勿使用管理密钥或账号登录凭据。
+这个入口仅连接本机 Agent2API，它的 Key 不能用于 WorkBuddy 账号登录。默认隐藏该入口，网页登录、导入本机登录态和导入凭据文件始终可用。需要时可在插件页的「选项」中保存 `{ "agent2api": true }`，或运行 `magpie plugin options github:Hal-Wang17/magpie-workbuddy#v0.3.1 '{"agent2api": true}'`，然后重启 Magpie。改回 `false` 并重启会隐藏 Agent2API 入口。保存选项会替换整份设置，需要保留自定义端口时，请同时提交 `agent2apiPort`。传入 `off` 并重启可清除设置，恢复默认端口 3065。
+
+1. 启动本机 Agent2API，在「网关 API Key」中新建一把专用于 Magpie 的密钥，**只允许 WorkBuddy 国内版**。检查要使用的账号已在 Agent2API 启用，并按需限制可用模型和用量。请勿使用管理密钥或账号登录凭据。
 2. 在 Magpie 的「WorkBuddy 国内版 · Agent2API 网关」中添加 API Key，把新建的网关密钥填入 Magpie 的专用输入框，刷新模型列表。不要把它写入插件目录、聊天或命令行。
 3. 选择该入口列出的模型进行对话。模型 ID 和别名来自该 Key 的 `GET /v1/models`，消息通过 `POST /v1/chat/completions` 发送。一把网关 Key 可以连接一个账号池，由 Agent2API 选择账号。若需要独立账号卡片、余额和签到，请使用网页登录入口。
 
@@ -45,7 +47,7 @@ magpie accounts import workbuddy-agent2api .\magpie-workbuddy\agent2api-profile.
 
 离线安装前，请确保 Magpie 已备好插件宿主所需的 Bun 运行时。ZIP 不包含 Bun；如果是首次使用 Magpie 插件，请先联网完成运行时初始化。网页登录和实际调用 WorkBuddy 服务也需要联网。
 
-适用于支持账号锁的 Magpie，已在 0.1.7187 上验证。将 ZIP 解压到固定位置，保留完整的 `magpie-workbuddy` 目录。**Magpie 登记的是目录绝对路径，不会复制插件。安装后不要移动或删除该目录。**
+适用于支持账号锁的 Magpie，已在 0.1.7349 上验证。将 ZIP 解压到固定位置，保留完整的 `magpie-workbuddy` 目录。**Magpie 登记的是目录绝对路径，不会复制插件。安装后不要移动或删除该目录。**
 
 在包含 `magpie-workbuddy` 文件夹的目录中打开 PowerShell，运行：
 
@@ -73,7 +75,7 @@ magpie plugin login workbuddy
 
 - **网页登录**：调用官方授权页，由 Magpie 完成登录与后续续期。
 - **导入本机登录态**：只读官方国内版桌面客户端的固定凭据路径。Windows 为 `%LOCALAPPDATA%\CodeBuddyExtension\Data\Public\auth\workbuddy-desktop.info`，macOS 和 Linux 使用对应的用户数据目录。当前文件缺失时可读取符合命名规则的备份。请先在官方国内版客户端登录。
-- **导入凭据文件**：粘贴单个账号的 JSON，或使用 Magpie 的「从文件导入账号」选择 `.info`、`.json` 等文本凭据文件。CLI 可运行 `magpie accounts import workbuddy .\workbuddy-desktop.info --yes`。
+- **导入凭据文件**：粘贴单个账号的 JSON，或使用 Magpie 的「从文件导入账号」选择 `.info`、`.json` 等文本凭据文件。假设你的凭据文件位于 `C:\WorkBuddy\workbuddy-desktop.info`，CLI 可运行 `magpie accounts import workbuddy C:\WorkBuddy\workbuddy-desktop.info --yes`。
 
 凭据可以是扁平的 `{ "uid": "...", "accessToken": "...", "refreshToken": "..." }`，也可以是官方客户端的 `account` / `auth` 嵌套结构。本机读取只投影当前账号的必要字段，不导入 `accounts`、`allAccounts` 等其他账号，也不接受调用方指定文件路径。文件必须是非空的单个 JSON 对象，最大 256 KiB。
 
@@ -114,4 +116,4 @@ magpie plugin login workbuddy
 - [上游版本源码及构建文件](https://github.com/ProvidersPlugin/Agent2Providers/tree/wasm-workbuddy-v0.1.8) · [WorkBuddy 内核](https://github.com/ProvidersPlugin/Agent2Providers/tree/wasm-workbuddy-v0.1.8/wasm/workbuddy) · [WASM SDK](https://github.com/ProvidersPlugin/Agent2Providers/tree/wasm-workbuddy-v0.1.8/wasm/sdk)。适配层源码见 `src/`，入口为 `src/index.mjs`。`core/pack.json` 描述的是原版插件，并非 Magpie 中开放的全部功能。
 - `core/workbuddy.wasm`：1,253,830 字节；SHA-256 为 `6fcfc2dd357d1e2a1c833e090155e1f8b164c9521c3ee77359bb3002f4dcd95b`。可用 `Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $plugin 'core/workbuddy.wasm')` 复核。此值只对应内核，不是 ZIP 的校验值。
 - 许可证为 AGPL-3.0-only，全文见 [LICENSE](LICENSE)。原包的 [三份 MIT 许可声明](core/licenses/) 一并保留。再次分发时须遵守相应许可及提供完整对应源码的要求。
-- 在源码仓库运行 `npm test` 可复测三种登录方式、凭据校验、文件安全、会话区分、网关密钥轮换和取消行为。发布前使用 Node 26.15.1、Bun 1.5.0 和 Magpie 0.1.7187 的隔离配置，检查了双入口加载、三种登录方式、文件导入、续期、多账号隔离、模型列表、对话、图片及网关导入。线上服务响应由本地模拟，真实账号授权、调用及权益以服务端为准。
+- 在源码仓库运行 `npm test` 可复测三种登录方式、凭据校验、文件安全、会话区分、网关密钥轮换和取消行为。发布前使用 Node 26.15.1、Bun 1.5.0 和 Magpie 0.1.7349 的隔离配置，检查了默认单一 WorkBuddy 入口、三种登录方式、网关按需加载与关闭、文件导入、续期、多账号隔离、模型列表、对话、图片及网关导入。线上服务响应由本地模拟，真实账号授权、调用及权益以服务端为准。

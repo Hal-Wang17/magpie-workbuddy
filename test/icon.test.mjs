@@ -2,14 +2,15 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { WorkBuddyPlugin, Agent2APIGatewayPlugin } from '../src/index.mjs'
+import { WorkBuddyPlugin } from '../src/index.mjs'
+import { Agent2APIGatewayPlugin } from '../src/gateway.mjs'
 
-test('both provider entries use the bundled official WorkBuddy SVG icon', async () => {
+test('the account and optional gateway entries use the bundled official WorkBuddy SVG icon', async () => {
   const svg = await readFile(new URL('../assets/logo.svg', import.meta.url))
   const icon = 'data:image/svg+xml;base64,' + svg.toString('base64')
   const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
   const browser = await WorkBuddyPlugin()
-  const gateway = await Agent2APIGatewayPlugin()
+  const gateway = await Agent2APIGatewayPlugin(undefined, { agent2api: true })
 
   const text = svg.toString('utf8')
   assert.match(text, /^<svg width="280" height="280" viewBox="0 0 280 280"/)

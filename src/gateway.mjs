@@ -177,8 +177,31 @@ async function importProfiles(base, texts, signal) {
 export async function Agent2APIGatewayPlugin(_input, options) {
   const base = endpoint(options)
   const catalogs = new Map()
+  const auth = {
+    ...(options?.agent2api === true ? { provider: id } : {}),
+    icon,
+    same(left, right) {
+      const a = left?.metadata?.agent2apiSlot
+      const b = right?.metadata?.agent2apiSlot
+      // For manually entered and pre-0.2.1 connections Magpie matches by key.
+      if (a == null || b == null) return undefined
+      return a === b
+    },
+    methods: [{ type: 'api', label: 'Agent2API gateway API key', labels: { zh: 'Agent2API 网关专用 API Key' } }],
+    importFrom: 'Select the key-free agent2api-profile.json, not a WorkBuddy account export.',
+    importFroms: { zh: '选择无密钥的 agent2api-profile.json，不要选择 WorkBuddy 账号文件。' },
+    import(texts, { signal } = {}) { return importProfiles(base, texts, signal) },
+    async loader(getAuth) {
+      if (!base) throw new Error('请检查 agent2apiPort 端口设置。')
+      return { baseURL: base, apiKey: id, fetch: chatFetch(base, getAuth) }
+    }
+  }
   return {
     config(config) {
+      // auth.provider is fixed when the host loads this factory. A provider
+      // option can refresh model lists, but it cannot register a new auth
+      // entry in a running host. Read the package option at factory load.
+      if (options?.agent2api !== true) return
       config.provider ??= {}
       config.provider[id] = {
         name: 'WorkBuddy 国内版 · Agent2API 网关', api: base ?? '',
@@ -198,24 +221,6 @@ export async function Agent2APIGatewayPlugin(_input, options) {
         return catalog
       }
     },
-    auth: {
-      provider: id,
-      icon,
-      same(left, right) {
-        const a = left?.metadata?.agent2apiSlot
-        const b = right?.metadata?.agent2apiSlot
-        // For manually entered and pre-0.2.1 connections Magpie matches by key.
-        if (a == null || b == null) return undefined
-        return a === b
-      },
-      methods: [{ type: 'api', label: 'Agent2API gateway API key', labels: { zh: 'Agent2API 网关专用 API Key' } }],
-      importFrom: 'Select the key-free agent2api-profile.json, not a WorkBuddy account export.',
-      importFroms: { zh: '选择无密钥的 agent2api-profile.json，不要选择 WorkBuddy 账号文件。' },
-      import(texts, { signal } = {}) { return importProfiles(base, texts, signal) },
-      async loader(getAuth) {
-        if (!base) throw new Error('请检查 agent2apiPort 端口设置。')
-        return { baseURL: base, apiKey: id, fetch: chatFetch(base, getAuth) }
-      }
-    }
+    auth
   }
 }
