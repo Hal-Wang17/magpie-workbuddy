@@ -7,7 +7,7 @@ export const DESKTOP_HELPER = 'desktop.credentials.workbuddy.v1'
 
 const MAX_BYTES = 262144
 const MAX_ENTRIES = 2048
-const BACKUP_PATTERN = /^workbuddy-desktop\.(.+)\.(\d+)\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.info$/i
+const BACKUP_PATTERN = /^workbuddy-desktop\.([^.]+)\.(\d+)\.([0-9a-z-]+)\.info$/i
 const ACCOUNT_KEYS = ['uid', 'nickname', 'type', 'enterpriseId', 'enterpriseName', 'departmentFullName', 'oneidAccountId', 'idp']
 const AUTH_KEYS = ['accessToken', 'access_token', 'token', 'refreshToken', 'refresh_token', 'expiresAt', 'expires_at', 'refreshExpiresAt', 'refresh_expires_at', 'domain', 'tokenType']
 const AUTH_ALIASES = new Map([
@@ -66,9 +66,9 @@ function selectSnapshot(dir) {
   const backups = []
   for (const name of entries) {
     const match = BACKUP_PATTERN.exec(name)
-    if (match && !match[1].includes('/') && !match[1].includes('\\')) backups.push({ name, stamp: match[1], pid: BigInt(match[2]) })
+    if (match) backups.push(name)
   }
-  backups.sort((a, b) => (a.stamp === b.stamp ? (a.pid < b.pid ? 1 : a.pid > b.pid ? -1 : 0) : a.stamp < b.stamp ? 1 : -1))
+  backups.sort().reverse()
   if (backups.length) return path.join(dir, backups[0].name)
   throw Object.assign(new Error('未找到 WorkBuddy 本机登录态文件，请先在官方客户端登录'), { code: 'not_found' })
 }

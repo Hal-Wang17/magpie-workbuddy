@@ -104,10 +104,11 @@ test('desktop snapshot honors logged-out marker, strict backups, size limits and
   const text = sampleCredentials()
   fs.writeFileSync(path.join(dir, 'workbuddy-desktop.2026-12-20T10-00-00.000Z.1.11111111-1111-4111-8111-111111111111.info'), '{"uid":"old"}')
   fs.writeFileSync(path.join(dir, 'workbuddy-desktop.2026-12-21T10-00-00.000Z.2.22222222-2222-4222-8222-222222222222.info'), '{"uid":"new"}')
+  fs.writeFileSync(path.join(dir, 'workbuddy-desktop.2026-12-22T10-00-00-000Z.4242.0b7f.info'), '{"uid":"latest-short-id"}')
   // International (-ai) or non-conforming backup names must never be picked.
   fs.writeFileSync(path.join(dir, 'workbuddy-desktop-ai.info'), '{"uid":"intl"}')
   fs.writeFileSync(path.join(dir, 'workbuddy-desktop.evil.info'), '{"uid":"evil"}')
-  assert.equal(JSON.parse(readDesktopCredentials({ dir }).content).account.uid, 'new')
+  assert.equal(JSON.parse(readDesktopCredentials({ dir }).content).account.uid, 'latest-short-id')
 
   fs.writeFileSync(path.join(dir, 'workbuddy-desktop.info'), text)
   assert.equal(JSON.parse(readDesktopCredentials({ dir }).content).account.uid, 'wb-user-1')
