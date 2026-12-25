@@ -116,7 +116,7 @@ export async function WorkBuddyPlugin({ client, upstream } = {}) {
     },
     search: {
       workbuddy: {
-        name: 'WorkBuddy 国内版', auth: 'workbuddy',
+        name: 'WorkBuddy国内版', auth: 'workbuddy',
         async execute({ query, count }, { getAuth, abort }) {
           const context = await current(getAuth, abort)
           const payload = { query, max_results: count > 0 ? Math.min(10, count) : 10 }

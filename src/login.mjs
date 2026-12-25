@@ -111,7 +111,7 @@ export function desktopMethod(run, toLogin, options = {}) {
 }
 
 export function credentialMethod(run, toLogin) {
-  const message = "粘贴 WorkBuddy 国内版登录态 JSON 或 .info 文件内容"
+  const message = "粘贴 WorkBuddy国内版登录态 JSON 或 .info 文件内容"
   return {
     type: "api",
     label: "Import credential file",

@@ -1,6 +1,6 @@
-# WorkBuddy 国内版 · Magpie 插件 0.3.1
+# WorkBuddy国内版 · Magpie 插件 0.3.1
 
-在 Magpie 中直接登录 WorkBuddy 国内版，或通过本机 Agent2API 使用已有账号池。安装后默认只显示 `workbuddy` 账号入口，登录窗口会先让你选择三种方式。需要已有网关 Key 的连接时，再按需开启 Agent2API 兼容入口。
+在 Magpie 中直接登录 WorkBuddy国内版，或通过本机 Agent2API 使用已有账号池。安装后默认只显示 `workbuddy` 账号入口，登录窗口会先让你选择三种方式。需要已有网关 Key 的连接时，再按需开启 Agent2API 兼容入口。
 
 使用 [WorkBuddy 官网提供的方形绿色标志](https://static.workbuddy.cn/web/agents/59a39545871add6c3f216d728a51b8c6b4ed9656/assets/workbuddy.svg)，原始 SVG 未作改写，随插件本地加载。
 
@@ -17,7 +17,7 @@
 magpie plugin add github:Hal-Wang17/magpie-workbuddy#v0.3.1
 ```
 
-要在 Magpie 中独立使用，请选择「WorkBuddy 国内版」并完成网页登录、导入本机登录态或导入凭据文件，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy#v0.3.1 workbuddy` 切换。
+要在 Magpie 中独立使用，请选择「WorkBuddy国内版」并完成网页登录、导入本机登录态或导入凭据文件，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy#v0.3.1 workbuddy` 切换。
 
 使用本机 Agent2API 账号池时，请按下一节设置网关。需要本地安装时，可下载 [发布页的插件 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.3.1)。
 
@@ -26,7 +26,7 @@ magpie plugin add github:Hal-Wang17/magpie-workbuddy#v0.3.1
 这个入口仅连接本机 Agent2API，它的 Key 不能用于 WorkBuddy 账号登录。默认隐藏该入口，网页登录、导入本机登录态和导入凭据文件始终可用。需要时可在插件页的「选项」中保存 `{ "agent2api": true }`，或运行 `magpie plugin options github:Hal-Wang17/magpie-workbuddy#v0.3.1 '{"agent2api": true}'`，然后重启 Magpie。改回 `false` 并重启会隐藏 Agent2API 入口。保存选项会替换整份设置，需要保留自定义端口时，请同时提交 `agent2apiPort`。传入 `off` 并重启可清除设置，恢复默认端口 3065。
 
 1. 启动本机 Agent2API，在「网关 API Key」中新建一把专用于 Magpie 的密钥，**只允许 WorkBuddy 国内版**。检查要使用的账号已在 Agent2API 启用，并按需限制可用模型和用量。请勿使用管理密钥或账号登录凭据。
-2. 在 Magpie 的「WorkBuddy 国内版 · Agent2API 网关」中添加 API Key，把新建的网关密钥填入 Magpie 的专用输入框，刷新模型列表。不要把它写入插件目录、聊天或命令行。
+2. 在 Magpie 的「WorkBuddy国内版 · Agent2API 网关」中添加 API Key，把新建的网关密钥填入 Magpie 的专用输入框，刷新模型列表。不要把它写入插件目录、聊天或命令行。
 3. 选择该入口列出的模型进行对话。模型 ID 和别名来自该 Key 的 `GET /v1/models`，消息通过 `POST /v1/chat/completions` 发送。一把网关 Key 可以连接一个账号池，由 Agent2API 选择账号。若需要独立账号卡片、余额和签到，请使用网页登录入口。
 
 默认仅连接 `http://127.0.0.1:3065/v1`，不跟随重定向。如 Agent2API 更改了端口，在插件选项中设置 `agent2apiPort` 为 1024 至 65535 的整数。请确保端口属于可信的本机 Agent2API 服务，不能填 Magpie 自己的网关端口。网关依赖 Agent2API 运行，不会在连接失败时自动切换到网页登录账号。
@@ -79,7 +79,7 @@ magpie plugin login workbuddy
 
 凭据可以是扁平的 `{ "uid": "...", "accessToken": "...", "refreshToken": "..." }`，也可以是官方客户端的 `account` / `auth` 嵌套结构。本机读取只投影当前账号的必要字段，不导入 `accounts`、`allAccounts` 等其他账号，也不接受调用方指定文件路径。文件必须是非空的单个 JSON 对象，最大 256 KiB。
 
-登录后在 Magpie 中选择「WorkBuddy 国内版」，先核对账号、模型和积分，再按需发起简短对话。模型调用、绘图和搜索可能消耗额度。
+登录后在 Magpie 中选择「WorkBuddy国内版」，先核对账号、模型和积分，再按需发起简短对话。模型调用、绘图和搜索可能消耗额度。
 
 ## 独立账号入口的功能与限制
 

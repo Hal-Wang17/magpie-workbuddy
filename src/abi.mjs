@@ -8,7 +8,7 @@ export function coreModule() {
   if (compiled) return compiled
   const binary = readFileSync(new URL('../core/workbuddy.wasm', import.meta.url))
   if (createHash('sha256').update(binary).digest('hex') !== expected) {
-    throw new Error('WorkBuddy 国内版 0.1.8 模块校验失败，请重新安装插件')
+    throw new Error('WorkBuddy国内版 0.1.8 模块校验失败，请重新安装插件')
   }
   compiled = new WebAssembly.Module(binary)
   return compiled

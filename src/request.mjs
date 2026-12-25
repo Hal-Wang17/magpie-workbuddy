@@ -24,7 +24,7 @@ export function workbuddyFetch(getContext) {
     const { method, signal } = request
     const url = new URL(request.url)
     signal.throwIfAborted()
-    if (url.origin !== origin) return failure(400, '不是 WorkBuddy 国内版服务地址')
+    if (url.origin !== origin) return failure(400, '不是 WorkBuddy国内版服务地址')
     const path = url.pathname.replace(/^\/v[12]\//, '/').replace(/\/$/, '')
     try {
       if (method === 'GET' && url.pathname === '/v3/config') {

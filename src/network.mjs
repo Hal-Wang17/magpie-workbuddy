@@ -66,7 +66,7 @@ export function network(signal, resources) {
       } catch (error) {
         if (signal.aborted) throw signal.reason
         if (error.name === 'TimeoutError') throw Object.assign(new Error('WorkBuddy 网络请求超时'), { status: 504, code: 'timeout' })
-        throw new Error('WorkBuddy 国内版网络请求失败，请检查网络和代理设置')
+        throw new Error('WorkBuddy国内版网络请求失败，请检查网络和代理设置')
       }
     },
     dispose: () => Promise.allSettled([...requests.keys()].map(close))

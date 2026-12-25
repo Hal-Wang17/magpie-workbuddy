@@ -91,7 +91,7 @@ export async function run(method, params = {}, context = {}) {
         return null
       }
       case 'account.get': {
-        if (!context.record) throw new Error('请先登录 WorkBuddy 国内版')
+        if (!context.record) throw new Error('请先登录 WorkBuddy国内版')
         return context.record
       }
       case 'account.update': return context.update(input)

@@ -15,7 +15,7 @@ export function toAuth(record) {
 export function recordOf(auth) {
   const info = auth?.workbuddyCN
   if (!info?.identity || !info.details?.uid || !auth.access) {
-    throw Object.assign(new Error('请先登录或导入 WorkBuddy 国内版账号'), { status: 401 })
+    throw Object.assign(new Error('请先登录或导入 WorkBuddy国内版账号'), { status: 401 })
   }
   const secret = { ...info.details, accessToken: auth.access }
   if (auth.refresh) secret.refreshToken = auth.refresh

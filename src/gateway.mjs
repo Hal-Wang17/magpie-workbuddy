@@ -17,7 +17,7 @@ function endpoint(options) {
 
 function apiKey(auth) {
   if (auth?.type !== 'api' || typeof auth.key !== 'string' || !keyPattern.test(auth.key)) {
-    throw new Error('请在 Magpie 中填写专用于 WorkBuddy 国内版的 Agent2API 网关 Key。')
+    throw new Error('请在 Magpie 中填写专用于 WorkBuddy国内版的 Agent2API 网关 Key。')
   }
   return auth.key
 }
@@ -204,7 +204,7 @@ export async function Agent2APIGatewayPlugin(_input, options) {
       if (options?.agent2api !== true) return
       config.provider ??= {}
       config.provider[id] = {
-        name: 'WorkBuddy 国内版 · Agent2API 网关', api: base ?? '',
+        name: 'WorkBuddy国内版 · Agent2API 网关', api: base ?? '',
         npm: '@ai-sdk/openai-compatible', models: {}
       }
     },

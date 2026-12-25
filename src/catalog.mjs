@@ -37,7 +37,7 @@ export function modelMap(rows, providerID = 'workbuddy', url = baseURL) {
 export function configure(config) {
   config.provider ??= {}
   config.provider.workbuddy = {
-    name: 'WorkBuddy 国内版', website: 'https://www.workbuddy.cn', api: baseURL, npm,
+    name: 'WorkBuddy国内版', website: 'https://www.workbuddy.cn', api: baseURL, npm,
     models: modelMap(builtins)
   }
 }
