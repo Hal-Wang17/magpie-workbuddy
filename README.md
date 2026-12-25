@@ -11,19 +11,19 @@
 
 ## 从 GitHub 安装
 
-在 Magpie 的「插件」中添加 `github:Hal-Wang17/magpie-workbuddy#v0.3.1`，或在终端运行以下命令。
+要跟踪 `main` 分支的最新提交，在 Magpie 的「插件」中添加 `github:Hal-Wang17/magpie-workbuddy`，或在终端运行以下命令。
 
 ```powershell
-magpie plugin add github:Hal-Wang17/magpie-workbuddy#v0.3.1
+magpie plugin add github:Hal-Wang17/magpie-workbuddy
 ```
 
-要在 Magpie 中独立使用，请选择「WorkBuddy国内版」并完成网页登录、导入本机登录态或导入凭据文件，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy#v0.3.1 workbuddy` 切换。
+要在 Magpie 中独立使用，请选择「WorkBuddy国内版」并完成网页登录、导入本机登录态或导入凭据文件，也可以运行 `magpie plugin login workbuddy`。若已有其他插件提供 `workbuddy`，可先用 `magpie plugin use github:Hal-Wang17/magpie-workbuddy workbuddy` 切换。
 
-使用本机 Agent2API 账号池时，请按下一节设置网关。需要本地安装时，可下载 [发布页的插件 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.3.1)。
+使用本机 Agent2API 账号池时，请按下一节设置网关。固定到 `#v0.3.1` 或下载 [v0.3.1 发布版 ZIP](https://github.com/Hal-Wang17/magpie-workbuddy/releases/tag/v0.3.1) 均不包含该版本之后的提交，包括上游内核检查。
 
 ## 使用 Agent2API 已有的 WorkBuddy 账号
 
-这个入口仅连接本机 Agent2API，它的 Key 不能用于 WorkBuddy 账号登录。默认隐藏该入口，网页登录、导入本机登录态和导入凭据文件始终可用。需要时可在插件页的「选项」中保存 `{ "agent2api": true }`，或运行 `magpie plugin options github:Hal-Wang17/magpie-workbuddy#v0.3.1 '{"agent2api": true}'`，然后重启 Magpie。改回 `false` 并重启会隐藏 Agent2API 入口。保存选项会替换整份设置，需要保留自定义端口时，请同时提交 `agent2apiPort`。传入 `off` 并重启可清除设置，恢复默认端口 3065。
+这个入口仅连接本机 Agent2API，它的 Key 不能用于 WorkBuddy 账号登录。默认隐藏该入口，网页登录、导入本机登录态和导入凭据文件始终可用。需要时可在插件页的「选项」中保存 `{ "agent2api": true }`，或运行 `magpie plugin options github:Hal-Wang17/magpie-workbuddy '{"agent2api": true}'`，然后重启 Magpie。改回 `false` 并重启会隐藏 Agent2API 入口。保存选项会替换整份设置，需要保留自定义端口时，请同时提交 `agent2apiPort`。传入 `off` 并重启可清除设置，恢复默认端口 3065。
 
 1. 启动本机 Agent2API，在「网关 API Key」中新建一把专用于 Magpie 的密钥，**只允许 WorkBuddy 国内版**。检查要使用的账号已在 Agent2API 启用，并按需限制可用模型和用量。请勿使用管理密钥或账号登录凭据。
 2. 在 Magpie 的「WorkBuddy国内版 · Agent2API 网关」中添加 API Key，把新建的网关密钥填入 Magpie 的专用输入框，刷新模型列表。不要把它写入插件目录、聊天或命令行。
@@ -95,16 +95,16 @@ magpie plugin login workbuddy
 
 本插件的独立账号内核直接来自上游 [`ProvidersPlugin/Agent2Providers`](https://github.com/ProvidersPlugin/Agent2Providers) 的 `agent2api-wasm-workbuddy` 预编译 WASM，外层 `src/` 为 Magpie 自写适配层。插件提供只读的上游正式版检查，方便及时发现并人工移植上游更新：
 
-- **卡片按钮**：在 WorkBuddy 账号用量卡片的操作按钮区，首项固定为上游内核按钮。检测到新版时显示「上游内核有新版 vX.Y.Z（查看移植）」；已最新时显示当前内核版本；未检查或离线失败时可点击手动检查。
-- **点击行为**：强制联网重新检查。若有新版，卡片消息会给出精简变更摘要、变更文件统计、`wasm.json` 差异结论和完整移植清单，同时自动用浏览器打开上游 GitHub 对比页（`compare/wasm-workbuddy-v旧版...wasm-workbuddy-v新版`）；若已最新或检查失败，则给出对应提示。
-- **后台检查与通知**：插件加载（Magpie 运行时提供 `client.tui.showToast`）后会在后台检查一次，发现新版本时弹一次 toast 提醒；同一上游版本只提醒一次，记录保存在 `~/.cache/magpie-workbuddy/upstream-notified.json`，不污染检查结果缓存 `~/.cache/magpie-workbuddy/upstream.json`。
-- **缓存、断网与代理回退**：正常结果缓存 6 小时；打开卡片优先使用缓存、零网络等待，缓存过期时后台刷新。联网失败时有旧缓存则回退到旧缓存并标注，无缓存则如实报错。直连 GitHub 不通时会自动尝试环境变量代理、`127.0.0.1:7897`、`git config http.proxy`、`127.0.0.1:17895` 以及直连兜底；拉取版本以 `git ls-remote` 正式 tag（`wasm-workbuddy-vX.Y.Z`，排除 `intl`、`beta` 与 `^{}`）为准，失败再用 `releases.atom` 兜底。
+- **区分两种更新**：「插件 → 已安装」中的「已是最新」只表示 Magpie 插件自身的安装来源没有更新，不代表上游 WorkBuddy 内核已是最新。Magpie 0.1.7493 不支持插件在该列表中添加独立的上游版本提示。账号用量卡片不显示更新按钮，也不触发检查。
+- **后台检查**：宿主提供 `client.tui.showToast` 时，插件加载后在后台检查一次。成功结果缓存 6 小时，期间再次加载会复用缓存，不是每 6 小时轮询。联网失败时回退到旧缓存，没有缓存则返回检查失败；两种情况都不会发送新版通知。
+- **查看结果**：Magpie 0.1.7493 仅将新版通知写入日志，不会弹窗。打开 `~/.cache/magpie-workbuddy/upstream.json` 可查看内置版本 `current`、上游版本 `latest`、是否有新版 `updateAvailable`、检查时间 `checkedAt`、变更摘要 `summary` 和 GitHub 对比链接 `compareUrl`。同一上游版本只通知一次，记录保存在同目录的 `upstream-notified.json`。
+- **版本来源**：用 `git ls-remote` 查询国内版正式标签 `wasm-workbuddy-vX.Y.Z`，排除国际版和测试版，失败再读取 `releases.atom`。支持环境变量代理、`127.0.0.1:7897`、`git config http.proxy`、`127.0.0.1:17895` 和直连回退。
 - **绝不自动升级**：本功能只读上游信息，绝不自动下载或替换 WASM、不修改续期或账号逻辑。
 - **移植时必须同步的位置**：
   1. 替换 `core/workbuddy.wasm`；
   2. 同步 `core/pack.json` 的 `version` 和 `signature.value`（直接取上游新版 `pack.json`）；
   3. 修改 `src/abi.mjs` 中硬编码的期望 SHA-256 和报错文案里的版本号——**只换 WASM 不改这里会报「模块校验失败」**；
-  4. 按提示核对 `core/wasm.json`（宿主能力、origin、内存/并发要求）与 `src/` 宿主桥接；若上游改动了续期/刷新凭据/会话逻辑（卡片摘要会自动提示），重点核对 `src/account.mjs` 与 `src/host.mjs` 的续期适配。
+  4. 参考缓存摘要和 GitHub 对比页，核对 `core/wasm.json`（宿主能力、origin、内存/并发要求）与 `src/` 宿主桥接；若上游改动了续期/刷新凭据/会话逻辑，重点核对 `src/account.mjs` 与 `src/host.mjs` 的续期适配。
 - **注意**：本功能已包含在仓库代码中，从 `github:Hal-Wang17/magpie-workbuddy` 正常安装或升级即可保留；请勿用旧版本地压缩包覆盖 `src/`。
 
 ## 独立账号入口的续期与故障处理

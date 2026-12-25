@@ -13,8 +13,6 @@ import {
   parseAtomReleases,
   parseDiffFiles,
   parseUpstreamTags,
-  upstreamActionResult,
-  upstreamCardAction,
 } from '../src/upstream-update.mjs'
 
 const ATOM_019 = `
@@ -239,8 +237,8 @@ test('fetchText uses init.proxy and falls back to the next proxy candidate when 
   assert.ok(seenProxies.some((p) => p && p !== 'http://127.0.0.1:7897'))
 })
 
-test('offline check falls back to stale cache when available and returns ok:false without throwing otherwise', async (t) => {
-  const dir = await tempDir(t)
+test('offline check falls back to stale cache when available and returns ok:false without throwing otherwise', async (context) => {
+  const dir = await tempDir(context)
   await writeCore(dir, '0.1.8')
   const cacheFile = path.join(dir, 'upstream.json')
   const failingOpts = {
@@ -255,7 +253,8 @@ test('offline check falls back to stale cache when available and returns ok:fals
   const cold = await checkUpstream(failingOpts)
   assert.equal(cold.ok, false)
   assert.equal(cold.stale, false)
-  assert.throws(() => upstreamActionResult(cold), /上游更新检查失败/)
+  assert.equal(cold.updateAvailable, false)
+  assert.equal(cold.latest, null)
 
   await fs.writeFile(cacheFile, JSON.stringify({
     ok: true, current: '0.1.8', latest: '0.1.9', updateAvailable: true, checkedAt: 1000,
@@ -268,8 +267,6 @@ test('offline check falls back to stale cache when available and returns ok:fals
   assert.equal(warm.latest, '0.1.9')
   assert.equal(warm.updateAvailable, true)
   assert.ok(warm.summary.length <= 296)
-  const res = upstreamActionResult(warm)
-  assert.ok(res.url.startsWith('https://'))
 })
 
 test('buildSummary stays under 296 chars with huge changelogs and preserves the full porting checklist', () => {
@@ -280,38 +277,23 @@ test('buildSummary stays under 296 chars with huge changelogs and preserves the 
     diffFiles: parseDiffFiles(DIFF_SAMPLE + '\ndiff --git a/wasm/workbuddy/src/token_refresh.rs b/wasm/workbuddy/src/token_refresh.rs\n'),
     wasmJsonChanges: { changed: true, summary: 'wasm.json 有变化：requires 新增 some.very.long.capability.name.v1 与 another.capability.v2' },
   }
-  for (const withUrlNote of [false, true]) {
-    const summary = buildSummary(state, { withUrlNote })
-    assert.ok(summary.length <= 296, `len=${summary.length}`)
-    for (const needle of ['core/workbuddy.wasm', 'core/pack.json', 'src/abi.mjs', 'core/wasm.json', 'src/account.mjs', 'src/host.mjs', 'wasm.json']) {
-      assert.ok(summary.includes(needle), `missing ${needle} in ${summary}`)
-    }
-    assert.equal(summary.includes('已打开GitHub对比页'), withUrlNote)
+  const summary = buildSummary(state)
+  assert.ok(summary.length <= 296, `len=${summary.length}`)
+  for (const needle of ['core/workbuddy.wasm', 'core/pack.json', 'src/abi.mjs', 'core/wasm.json', 'src/account.mjs', 'src/host.mjs', 'wasm.json']) {
+    assert.ok(summary.includes(needle), `missing ${needle} in ${summary}`)
   }
+  assert.doesNotMatch(summary, /已打开|卡片|点击/)
 })
 
-test('upstreamCardAction labels and upstreamActionResult follow Magpie host contracts', () => {
-  const withUpdate = upstreamCardAction({ current: '0.1.8', latest: '0.1.9', updateAvailable: true })
-  assert.match(withUpdate.id, /^[a-z0-9_-]{1,40}$/)
-  assert.ok(withUpdate.label.length <= 40)
-  assert.match(withUpdate.label, /0\.1\.9/)
-
-  const upToDate = upstreamCardAction({ ok: true, stale: false, current: '0.1.8', latest: '0.1.8', updateAvailable: false })
-  assert.match(upToDate.label, /已最新/)
-  const okRes = upstreamActionResult({ ok: true, stale: false, current: '0.1.8', latest: '0.1.8', updateAvailable: false })
-  assert.equal(okRes.url, undefined)
-
-  const updRes = upstreamActionResult({
-    current: '0.1.8', latest: '0.1.9', updateAvailable: true,
-    notes: [], diffFiles: { core: [], shared: [], otherCount: 0, ignoredCount: 0 },
-    wasmJsonChanges: { changed: false },
-  })
-  assert.match(updRes.url, /^https:\/\//)
-  assert.match(updRes.message, /已打开GitHub对比页/)
+test('upstream-update module no longer exposes card action helpers', async () => {
+  const mod = await import('../src/upstream-update.mjs')
+  assert.equal(mod.upstreamCardAction, undefined)
+  assert.equal(mod.upstreamActionResult, undefined)
+  assert.equal(mod.getCachedOrRefresh, undefined)
 })
 
-test('notifyUpstreamOnce toasts once per upstream version and never throws on errors', async (t) => {
-  const dir = await tempDir(t)
+test('notifyUpstreamOnce toasts once per version with porting notice and compare URL, and skips no-update or stale results', async (context) => {
+  const dir = await tempDir(context)
   await writeCore(dir, '0.1.8')
   const cacheFile = path.join(dir, 'state', 'upstream.json')
   const toasts = []
@@ -336,63 +318,97 @@ test('notifyUpstreamOnce toasts once per upstream version and never throws on er
   assert.equal(await notifyUpstreamOnce(client, opts), false)
   assert.equal(toasts.length, 1)
   assert.match(toasts[0].title, /0\.1\.9/)
+  assert.match(toasts[0].message, /0\.1\.9/)
+  assert.match(toasts[0].message, /尚未移植/)
+  assert.ok(toasts[0].message.includes('https://github.com/ProvidersPlugin/Agent2Providers/compare/wasm-workbuddy-v0.1.8...wasm-workbuddy-v0.1.9'))
+  assert.doesNotMatch(toasts[0].message, /卡片|点击|点「|已打开/)
+
+  const notified = JSON.parse(await fs.readFile(path.join(path.dirname(cacheFile), 'upstream-notified.json'), 'utf8'))
+  assert.equal(notified.version, '0.1.9')
 
   latestTag = 'wasm-workbuddy-v0.1.10'
+  assert.equal((await checkUpstream(opts)).latest, '0.1.10')
+
+  const offlineOpts = {
+    ...opts,
+    fetchImpl: async () => { throw new Error('offline') },
+    execFileImpl: (_cmd, _args, _o, cb) => cb(new Error('offline'), '', ''),
+  }
+  assert.equal(await notifyUpstreamOnce(client, offlineOpts), false)
+  assert.equal(toasts.length, 1)
   assert.equal(await notifyUpstreamOnce(client, opts), true)
   assert.equal(toasts.length, 2)
+  assert.match(toasts[1].title, /0\.1\.10/)
 
+  latestTag = 'wasm-workbuddy-v0.1.8'
+  const upToDateDir = await tempDir(context)
+  await writeCore(upToDateDir, '0.1.8')
+  assert.equal(await notifyUpstreamOnce(client, { ...opts, cacheFile: path.join(upToDateDir, 'upstream.json') }), false)
+  assert.equal(toasts.length, 2)
+
+  latestTag = 'wasm-workbuddy-v0.1.11'
   const badClient = { tui: { showToast: async () => { throw new Error('toast broken') } } }
-  assert.equal(await notifyUpstreamOnce(badClient, { ...opts, force: true }), false)
+  assert.equal(await notifyUpstreamOnce(badClient, { ...opts, cacheFile: path.join(upToDateDir, 'bad.json'), force: true }), false)
   assert.equal(await notifyUpstreamOnce({}, opts), false)
 })
 
-test('WorkBuddyPlugin routes upstream-update before reward lookup and merges card buttons', async (t) => {
-  const upState = {
-    ok: true, stale: false, current: '0.1.8', latest: '0.1.9', updateAvailable: true,
-    notes: [{ version: '0.1.9', text: '修复续期' }],
-    diffFiles: parseDiffFiles(DIFF_SAMPLE),
-    wasmJsonChanges: { changed: false },
-    compareUrl: 'https://github.com/ProvidersPlugin/Agent2Providers/compare/wasm-workbuddy-v0.1.8...wasm-workbuddy-v0.1.9',
-  }
-  const calls = { check: 0, cached: 0 }
+test('WorkBuddyPlugin rejects legacy upstream-update action before auth or upstream checks', async () => {
+  let notifyCalls = 0
+  let getAuthCalls = 0
   const upstreamMock = {
-    getCachedOrRefresh: async () => { calls.cached++; return upState },
-    checkUpstream: async (opts) => { calls.check++; assert.equal(opts.force, true); return upState },
-    upstreamCardAction,
-    upstreamActionResult,
-    notifyUpstreamOnce: async () => true,
+    notifyUpstreamOnce: async () => { notifyCalls++; return true },
+    checkUpstream: async () => { throw new Error('must not check upstream') },
   }
-  const client = { tui: { showToast: async () => ({}) } }
-  const plugin = await WorkBuddyPlugin({ client, upstream: upstreamMock })
+  const plugin = await WorkBuddyPlugin({ upstream: upstreamMock })
+  const getAuth = async () => { getAuthCalls++; return {} }
 
-  await assert.rejects(
-    plugin.auth.action(async () => ({}), null, { id: 'unknown-op' }),
-    /不支持的 WorkBuddy 操作/,
-  )
+  await assert.rejects(plugin.auth.action(getAuth, null, { id: 'upstream-update' }), /不支持的 WorkBuddy 操作/)
+  await assert.rejects(plugin.auth.action(getAuth, null, { id: 'unknown-op' }), /不支持的 WorkBuddy 操作/)
+  assert.equal(getAuthCalls, 0)
+  assert.equal(notifyCalls, 0)
+})
 
-  const actionRes = await plugin.auth.action(async () => { throw new Error('getAuth must not run') }, null, { id: 'upstream-update' })
-  assert.match(actionRes.url, /^https:\/\//)
-  assert.match(actionRes.message, /core\/workbuddy\.wasm/)
-  assert.equal(calls.check, 1)
-
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ code: 0, data: { Accounts: [], EnterpriseId: 'ent-1' } }))
-  const getAuth = async () => ({
-    type: 'oauth', access: 'a', refresh: 'r', expires: Date.now() + 3600_000,
-    workbuddyCN: { identity: 'demo-up', public: { name: 'tester' }, details: { uid: 'demo-up', accessToken: 'a', enterpriseId: 'ent-1' } },
+test('WorkBuddyPlugin usage keeps personal reward actions without upstream checks and omits enterprise actions', async (context) => {
+  const fetchedUrls = []
+  context.mock.method(globalThis, 'fetch', async (url) => {
+    const href = String(url)
+    fetchedUrls.push(href)
+    if (href.includes('claim-gift')) return Response.json({ code: 0, msg: 'ok', data: { success: true, credit: '+100积分' } })
+    return Response.json({ code: 0, msg: 'ok', data: { Accounts: [] } })
   })
-  const card = await plugin.auth.usage(getAuth, null, {})
-  assert.equal(card.actions[0].id, 'upstream-update')
-  assert.match(card.actions[0].label, /0\.1\.9/)
-  assert.ok(card.actions.length <= 4)
-  assert.equal(calls.cached, 1)
 
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ code: 0, data: { Accounts: [] } }))
-  const personalCard = await plugin.auth.usage(async () => ({
+  let notifyCalls = 0
+  const upstreamMock = {
+    notifyUpstreamOnce: async () => { notifyCalls++; return true },
+  }
+  const plugin = await WorkBuddyPlugin({ upstream: upstreamMock })
+  const authFor = (identity, extra = {}) => async () => ({
     type: 'oauth', access: 'a', refresh: 'r', expires: Date.now() + 3600_000,
-    workbuddyCN: { identity: 'demo-personal', public: { name: 'tester' }, details: { uid: 'demo-personal', accessToken: 'a' } },
-  }), null, {})
-  assert.equal(personalCard.actions[0].id, 'upstream-update')
-  assert.ok(personalCard.actions.some((a) => a.id === 'gift'))
+    workbuddyCN: { identity, public: { name: 'tester' }, details: { uid: identity, accessToken: 'a', ...extra } },
+  })
+
+  const personalAuth = authFor('demo-personal')
+  const personalCard = await plugin.auth.usage(personalAuth, null, {})
+  assert.ok(Array.isArray(personalCard.actions))
+  assert.ok(personalCard.actions.length <= 4)
+  const actionIds = personalCard.actions.map((item) => item.id)
+  assert.ok(actionIds.includes('gift'))
+  assert.ok(!actionIds.includes('upstream-update'))
+  for (const item of personalCard.actions) {
+    assert.equal(typeof item.label, 'string')
+    assert.equal(typeof item.confirm, 'string')
+  }
+
+  const claimResult = await plugin.auth.action(personalAuth, null, { id: 'gift' })
+  assert.equal(typeof claimResult.message, 'string')
+  assert.ok(claimResult.message.length > 0)
+
+  const enterpriseCard = await plugin.auth.usage(authFor('demo-enterprise', { enterpriseId: 'ent-1' }), null, {})
+  assert.equal(enterpriseCard.actions, undefined)
+
+  assert.ok(fetchedUrls.length >= 3)
+  assert.ok(fetchedUrls.every((href) => !href.includes('github.com')))
+  assert.equal(notifyCalls, 0)
 
   const plain = await WorkBuddyPlugin()
   assert.equal(plain.auth.provider, 'workbuddy')

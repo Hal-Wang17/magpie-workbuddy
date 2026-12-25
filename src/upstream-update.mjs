@@ -9,7 +9,6 @@ const UPSTREAM_REPO_URL = `https://github.com/${UPSTREAM_REPO}`
 const TAG_PREFIX = 'wasm-workbuddy-v'
 const RELEASE_TAG_RE = /^wasm-workbuddy-v(\d+)\.(\d+)\.(\d+)$/
 const LS_REMOTE_TAG_RE = /^refs\/tags\/wasm-workbuddy-v(\d+)\.(\d+)\.(\d+)$/
-const ACTION_ID = 'upstream-update'
 const SUMMARY_LIMIT = 296
 const DEFAULT_TTL_MS = 6 * 60 * 60 * 1000
 
@@ -367,7 +366,7 @@ function compact(text, max) {
   return clean.length <= max ? clean : clean.slice(0, Math.max(1, max - 1)) + '…'
 }
 
-export function buildSummary(state, { withUrlNote = false } = {}) {
+export function buildSummary(state) {
   const diff = state.diffFiles || { core: [], shared: [], otherCount: 0, ignoredCount: 0 }
   const coreNames = (diff.core || []).map((f) => f.replace('wasm/workbuddy/', '').replace(/^.*\//, ''))
   const wasmChange = state.wasmJsonChanges
@@ -375,7 +374,7 @@ export function buildSummary(state, { withUrlNote = false } = {}) {
     ? compact(wasmChange.summary, 52)
     : wasmChange && wasmChange.changed === false
       ? 'wasm.json 无变化'
-      : 'wasm.json 未核实(点对比页核对)'
+      : 'wasm.json 未核实，请核对上游变更'
 
   const fixedParts = [
     `改动:内核${diff.core.length}${coreNames.length ? '(' + compact(coreNames.join(','), 32) + ')' : ''} 公共${diff.shared.length} 其他${diff.otherCount} 国际版${diff.ignoredCount}`,
@@ -388,9 +387,8 @@ export function buildSummary(state, { withUrlNote = false } = {}) {
   if (needsRenewalCheck) fixedParts.push('⑤核对src/account.mjs、src/host.mjs续期适配')
 
   const prefix = `上游 ${state.current} → ${state.latest}${state.stale ? '(缓存)' : ''}`
-  const tail = withUrlNote ? '(已打开GitHub对比页)' : ''
   const fixedText = fixedParts.join('；')
-  const budget = SUMMARY_LIMIT - prefix.length - fixedText.length - tail.length - 4
+  const budget = SUMMARY_LIMIT - prefix.length - fixedText.length - 4
 
   let notesText = ''
   if (budget > 20 && Array.isArray(state.notes)) {
@@ -407,8 +405,8 @@ export function buildSummary(state, { withUrlNote = false } = {}) {
     if (picked.length) notesText = ' 要点: ' + picked.join(' / ')
   }
 
-  let result = `${prefix}${notesText} | ${fixedText}${tail}`
-  if (result.length > SUMMARY_LIMIT) result = `${prefix} | ${fixedText}${tail}`
+  let result = `${prefix}${notesText} | ${fixedText}`
+  if (result.length > SUMMARY_LIMIT) result = `${prefix} | ${fixedText}`
   return result.slice(0, SUMMARY_LIMIT)
 }
 
@@ -519,7 +517,7 @@ export async function performCheck(options = {}) {
       compareUrl: compareUrl(current, latest),
       url,
     }
-    state.summary = buildSummary(state, { withUrlNote: false })
+    state.summary = buildSummary(state)
     await writeJsonFile(cacheFile, state)
     return state
   } catch (err) {
@@ -535,7 +533,7 @@ export async function performCheck(options = {}) {
         error: reason,
       }
       state.summary = updateAvailable
-        ? buildSummary(state, { withUrlNote: false })
+        ? buildSummary(state)
         : `上游检查失败(${reason})，上次缓存最新 v${cached.latest}，本地 v${current}`
       return state
     }
@@ -549,77 +547,6 @@ export function checkUpstream(options = {}) {
   const p = performCheck(options).finally(() => inflight.delete(cacheFile))
   inflight.set(cacheFile, p)
   return p
-}
-
-export async function getCachedOrRefresh(options = {}) {
-  const cacheFile = options.cacheFile || defaultCacheFile
-  const cached = await readJsonFile(cacheFile)
-  if (cached) {
-    checkUpstream({ ...options, force: false }).catch(() => {})
-    return getCachedState(cacheFile, options.coreDir)
-  }
-  const maxWaitMs = options.maxWaitMs ?? 3000
-  return Promise.race([
-    checkUpstream({ ...options, force: false }),
-    new Promise((resolve) => {
-      const timer = setTimeout(async () => resolve(await getCachedState(cacheFile, options.coreDir)), maxWaitMs)
-      timer.unref?.()
-    }),
-  ])
-}
-
-async function getCachedState(cacheFile, coreDir) {
-  const cached = await readJsonFile(cacheFile)
-  const baseline = await getBaseline({ coreDir })
-  if (!cached || !cached.latest) {
-    return { ok: false, pending: true, current: baseline.version, latest: null, updateAvailable: false }
-  }
-  return {
-    ...cached,
-    current: baseline.version,
-    updateAvailable: compareVersions(cached.latest, baseline.version) > 0,
-    stale: Boolean(cached.stale),
-  }
-}
-
-export function upstreamCardAction(state) {
-  let label
-  let en
-  if (state?.pending) {
-    label = '正在检查上游内核更新…'
-    en = 'Checking upstream core…'
-  } else if (state?.updateAvailable && state?.latest) {
-    label = `上游内核有新版 v${state.latest}（查看移植）`
-    en = `Upstream core v${state.latest} available`
-  } else if (state?.ok && !state?.stale && state?.latest) {
-    label = `上游内核已最新（v${state.current}）`
-    en = `Upstream core up to date (v${state.current})`
-  } else {
-    label = `检查上游内核更新（当前 v${state?.current || '?'}）`
-    en = `Check upstream core (current v${state?.current || '?'})`
-  }
-  return {
-    id: ACTION_ID,
-    label: label.slice(0, 40),
-    labels: {
-      zh: label.slice(0, 40),
-      en: en.slice(0, 40),
-    },
-  }
-}
-
-export function upstreamActionResult(state) {
-  const current = state.current
-  if (state.updateAvailable && state.latest) {
-    const url = typeof state.compareUrl === 'string' && state.compareUrl.startsWith('https://')
-      ? state.compareUrl
-      : compareUrl(current, state.latest)
-    return { message: buildSummary(state, { withUrlNote: true }), url }
-  }
-  if (state.ok && !state.stale && state.latest) {
-    return { message: `上游内核已是最新正式版 v${state.latest}（本地内核 v${current}），无需移植。` }
-  }
-  throw new Error(`上游更新检查失败：${String(state.error || '网络不可用且无缓存').slice(0, 200)}`)
 }
 
 export async function notifyUpstreamOnce(client, options = {}) {
@@ -639,8 +566,8 @@ export async function notifyUpstreamOnce(client, options = {}) {
     const toastMessage = (
       `上游 WorkBuddy 内核 v${state.current} → v${state.latest}` +
       (rawNote ? `：${rawNote}` : '') +
-      '。到 WorkBuddy 账号卡片点「上游内核有新版」查看移植清单并打开对比页。'
-    ).slice(0, 260)
+      '。尚未移植，不会自动替换内核。对比：' + compareUrl(state.current, state.latest)
+    )
     await client.tui.showToast({
       body: {
         title: `WorkBuddy 上游内核有新版 v${state.latest}`,
