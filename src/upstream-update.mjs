@@ -4,8 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const UPSTREAM_REPO = 'ProvidersPlugin/Agent2Providers'
-const UPSTREAM_REPO_URL = `https://github.com/${UPSTREAM_REPO}`
+export const UPSTREAM_REPO = 'ProvidersPlugin/Agent2Providers'
+export const UPSTREAM_REPO_URL = `https://github.com/${UPSTREAM_REPO}`
 const TAG_PREFIX = 'wasm-workbuddy-v'
 const RELEASE_TAG_RE = /^wasm-workbuddy-v(\d+)\.(\d+)\.(\d+)$/
 const LS_REMOTE_TAG_RE = /^refs\/tags\/wasm-workbuddy-v(\d+)\.(\d+)\.(\d+)$/
@@ -28,6 +28,16 @@ export function compareVersions(a, b) {
     if (left[i] !== right[i]) return left[i] < right[i] ? -1 : 1
   }
   return 0
+}
+
+export function parseStableWorkBuddyTag(tag) {
+  const name = String(tag ?? '').trim()
+  const match = RELEASE_TAG_RE.exec(name)
+  if (!match) return null
+  return {
+    tag: name,
+    version: `${Number(match[1])}.${Number(match[2])}.${Number(match[3])}`,
+  }
 }
 
 function cleanEnv(env = process.env) {

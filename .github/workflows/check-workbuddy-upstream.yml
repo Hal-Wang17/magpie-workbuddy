@@ -1,0 +1,60 @@
+name: Check WorkBuddy upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: workbuddy-upstream-record
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check stable WorkBuddy releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-upstream.mjs
+
+      - name: Commit a newer version record
+        shell: bash
+        run: |
+          git diff --check
+          changed_files="$(git diff --name-only)"
+          if [ -z "$changed_files" ]; then
+            echo "No newer stable WorkBuddy release."
+            exit 0
+          fi
+          if [ "$changed_files" != "upstream-release.json" ]; then
+            echo "Unexpected files changed:" >&2
+            git status --short >&2
+            exit 1
+          fi
+
+          version="$(node --input-type=module -e "import fs from 'node:fs'; const record = JSON.parse(fs.readFileSync('upstream-release.json', 'utf8')); process.stdout.write(record.latestStableVersion)")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- upstream-release.json
+          git commit -m "Record upstream WorkBuddy kernel v${version}"
+          git pull --rebase origin main
+          git push origin HEAD:main

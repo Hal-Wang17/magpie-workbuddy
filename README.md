@@ -91,20 +91,35 @@ magpie plugin login workbuddy
 - 支持原生搜索、积分查询、签到及符合条件的奖励操作。查询本身不会领取奖励。签到和领取会改变账号状态，请按需操作，并检查宿主的自动签到设置。
 - 生图与编辑使用非流式响应。编辑支持 JSON 内联 data URL 或 multipart 文件上传，接受 PNG、JPEG、WebP。参考图 1–16 张，单张最多 10 MiB，内联数据合计最多 14 MiB，图片请求正文最多 16 MiB。不支持蒙版或远程参考图链接。返回内联图片或允许来源的 HTTPS 链接；适配层不主动下载链接。
 
-## 上游内核更新检查与移植提示
+## 上游内核更新：自动记录与人工移植
 
-本插件的独立账号内核直接来自上游 [`ProvidersPlugin/Agent2Providers`](https://github.com/ProvidersPlugin/Agent2Providers) 的 `agent2api-wasm-workbuddy` 预编译 WASM，外层 `src/` 为 Magpie 自写适配层。插件提供只读的上游正式版检查，方便及时发现并人工移植上游更新：
+本插件的独立账号内核直接来自上游 [`ProvidersPlugin/Agent2Providers`](https://github.com/ProvidersPlugin/Agent2Providers) 的 `agent2api-wasm-workbuddy` 预编译 WASM，外层 `src/` 为 Magpie 自写适配层。仓库通过 GitHub Actions 每天检查上游国内版正式版，并在发现更高版本时自动提交 [`upstream-release.json`](upstream-release.json)。这条提交只更新版本记录，不会移植源码或替换 WASM。
 
-- **区分两种更新**：「插件 → 已安装」中的「已是最新」只表示 Magpie 插件自身的安装来源没有更新，不代表上游 WorkBuddy 内核已是最新。Magpie 0.1.7493 不支持插件在该列表中添加独立的上游版本提示。账号用量卡片不显示更新按钮，也不触发检查。
+### 在 Magpie 中查看更新
+
+- **安装方式**：从 `github:Hal-Wang17/magpie-workbuddy` 安装并跟踪 `main`。固定到旧标签或继续使用旧 ZIP 都不会获得后续的版本记录提交。
+- **自动检查**：[`check-workbuddy-upstream.yml`](.github/workflows/check-workbuddy-upstream.yml) 每天北京时间 11:17（UTC 03:17）查询上游标签，也可在 GitHub 仓库的 Actions 页面选择 **Check WorkBuddy upstream → Run workflow** 手动检查。每次检查前先运行测试，仅在发现更高的正式版本时提交记录并推送到 `main`，同一版本不会重复提交。
+- **查看上游新版**：仓库新增版本记录提交后，Magpie 的原生 Git 更新检查会看到远端 `main` 前进，「插件 → 已安装」会显示「有新提交」；没有更新时工作流不会提交。Magpie 0.1.7493 没有插件自定义上游徽标的接口，账号用量卡片上的更新按钮已回退，不再重新添加。
+- **提交不等于升级**：安装这个新提交只会取得版本记录，不代表内核已经移植。安装后「有新提交」可能消失，但 `upstream-release.json` 的 `latestStableVersion` 仍会高于 `core/pack.json` 的 `version`，直到人工完成移植。插件的 `package.json` 版本与 WorkBuddy 内核版本相互独立。
+- **读取记录**：`upstream-release.json` 的 `latestStableVersion` 是最新上游国内版正式号，`latestStableTag` 是精确标签，`releaseUrl` 指向上游发布页；`schemaVersion` 标识记录格式。通过 GitHub 比较 `latestStableTag` 与当前已移植版本对应的上游标签，可查看待移植改动。
+- **版本来源**：GitHub API 分页读取标签后，只接受 `wasm-workbuddy-vX.Y.Z`，排除 `wasm-workbuddy-intl-vX.Y.Z`、预发布标签和其他组件。版本按数值比较，因此 `0.1.10` 晚于 `0.1.9`。接口、网络、JSON 或标签异常时工作流失败且不改写旧记录，也不会降级。当前集成版本始终以 `core/pack.json` 为准，待移植状态由 `latestStableVersion > core/pack.json.version` 推导。
+
+### 插件运行时检查
+
+- **区分两种提示**：「插件 → 已安装」中的「有新提交」来自仓库提交；插件运行时检查则直接读取上游标签，二者互不替代。
 - **后台检查**：宿主提供 `client.tui.showToast` 时，插件加载后在后台检查一次。成功结果缓存 6 小时，期间再次加载会复用缓存，不是每 6 小时轮询。联网失败时回退到旧缓存，没有缓存则返回检查失败；两种情况都不会发送新版通知。
 - **查看结果**：Magpie 0.1.7493 仅将新版通知写入日志，不会弹窗。打开 `~/.cache/magpie-workbuddy/upstream.json` 可查看内置版本 `current`、上游版本 `latest`、是否有新版 `updateAvailable`、检查时间 `checkedAt`、变更摘要 `summary` 和 GitHub 对比链接 `compareUrl`。同一上游版本只通知一次，记录保存在同目录的 `upstream-notified.json`。
-- **版本来源**：用 `git ls-remote` 查询国内版正式标签 `wasm-workbuddy-vX.Y.Z`，排除国际版和测试版，失败再读取 `releases.atom`。支持环境变量代理、`127.0.0.1:7897`、`git config http.proxy`、`127.0.0.1:17895` 和直连回退。
-- **绝不自动升级**：本功能只读上游信息，绝不自动下载或替换 WASM、不修改续期或账号逻辑。
+- **运行版本来源**：用 `git ls-remote` 查询国内版正式标签，失败再读取 `releases.atom`。支持环境变量代理、`127.0.0.1:7897`、`git config http.proxy`、`127.0.0.1:17895` 和直连回退。
+
+### 人工移植清单
+
+- **绝不自动升级**：工作流和运行时检查均不下载或替换 WASM、不修改续期或账号逻辑，不创建标签或发布，也不安装插件。
 - **移植时必须同步的位置**：
-  1. 替换 `core/workbuddy.wasm`；
+  1. 对照 `upstream-release.json` 的上游标签和比较页，替换 `core/workbuddy.wasm`；
   2. 同步 `core/pack.json` 的 `version` 和 `signature.value`（直接取上游新版 `pack.json`）；
   3. 修改 `src/abi.mjs` 中硬编码的期望 SHA-256 和报错文案里的版本号——**只换 WASM 不改这里会报「模块校验失败」**；
-  4. 参考缓存摘要和 GitHub 对比页，核对 `core/wasm.json`（宿主能力、origin、内存/并发要求）与 `src/` 宿主桥接；若上游改动了续期/刷新凭据/会话逻辑，重点核对 `src/account.mjs` 与 `src/host.mjs` 的续期适配。
+  4. 核对 `core/wasm.json`（宿主能力、origin、内存/并发要求）与 `src/` 宿主桥接；若上游改动了续期/刷新凭据/会话逻辑，重点核对 `src/account.mjs` 与 `src/host.mjs` 的续期适配。
+- **移植完成**：`core/pack.json` 更新到记录中的上游版本后，待移植状态自动解除；`npm test` 会检查 `upstream-release.json` 不落后于已集成内核。
 - **注意**：本功能已包含在仓库代码中，从 `github:Hal-Wang17/magpie-workbuddy` 正常安装或升级即可保留；请勿用旧版本地压缩包覆盖 `src/`。
 
 ## 独立账号入口的续期与故障处理
