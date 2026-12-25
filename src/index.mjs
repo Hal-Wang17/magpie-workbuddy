@@ -6,16 +6,39 @@ import { run } from './host.mjs'
 import { browserMethod, desktopMethod, credentialMethod, importFiles } from './login.mjs'
 import { usageCard, checkinCard } from './reports.mjs'
 import { workbuddyFetch } from './request.mjs'
+import {
+  checkUpstream,
+  getCachedOrRefresh,
+  notifyUpstreamOnce,
+  upstreamActionResult,
+  upstreamCardAction,
+} from './upstream-update.mjs'
 
 export { Agent2APIGatewayPlugin } from './gateway.mjs'
 
 const icon = 'data:image/svg+xml;base64,' + readFileSync(new URL('../assets/logo.svg', import.meta.url)).toString('base64')
 const rewards = new Map([['gift', '新手礼包'], ['compensation', '活动补偿']])
 
-export async function WorkBuddyPlugin({ client } = {}) {
+const defaultUpstream = {
+  checkUpstream,
+  getCachedOrRefresh,
+  notifyUpstreamOnce,
+  upstreamActionResult,
+  upstreamCardAction,
+}
+
+export async function WorkBuddyPlugin({ client, upstream } = {}) {
+  const up = upstream || defaultUpstream
   async function current(getAuth, signal) {
     signal?.throwIfAborted()
     return accountContext(client, await getAuth(), signal)
+  }
+
+  if (typeof client?.tui?.showToast === 'function') {
+    const timer = setTimeout(() => {
+      Promise.resolve(up.notifyUpstreamOnce(client)).catch(() => {})
+    }, 1500)
+    timer.unref?.()
   }
 
   return {
@@ -58,12 +81,21 @@ export async function WorkBuddyPlugin({ client } = {}) {
         const context = await current(getAuth, signal)
         const report = await run('usage.query', {}, context)
         const card = usageCard(report, context.record)
+        let actions = []
         if (report.kind !== 'enterprise') {
           const status = await run('claim.status', {}, context)
-          card.actions = status.tasks.filter(task => rewards.has(task.key) && !task.done && !task.blocked)
+          actions = status.tasks.filter(task => rewards.has(task.key) && !task.done && !task.blocked)
             .map(({ key }) => ({ id: key, label: '领取' + rewards.get(key),
               confirm: '是否向 WorkBuddy 申请领取' + rewards.get(key) + '？资格和金额以官方结果为准。' }))
         }
+        let upstreamState
+        try {
+          upstreamState = await up.getCachedOrRefresh({ maxWaitMs: 3000 })
+        } catch {
+          upstreamState = { ok: false, current: '' }
+        }
+        const upstreamButton = up.upstreamCardAction(upstreamState)
+        card.actions = [upstreamButton, ...actions.filter(a => a.id !== upstreamButton.id)].slice(0, 4)
         return card
       },
       async checkin(getAuth, _provider, { signal } = {}) {
@@ -71,6 +103,9 @@ export async function WorkBuddyPlugin({ client } = {}) {
         return checkinCard(await run('checkin.claim', {}, context))
       },
       async action(getAuth, _provider, { id, signal }) {
+        if (id === 'upstream-update') {
+          return up.upstreamActionResult(await up.checkUpstream({ force: true }))
+        }
         if (!rewards.has(id)) throw new Error('不支持的 WorkBuddy 操作')
         const context = await current(getAuth, signal)
         const result = await run('claim', { claim: id }, context)

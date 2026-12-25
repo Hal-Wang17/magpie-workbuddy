@@ -91,11 +91,27 @@ magpie plugin login workbuddy
 - 支持原生搜索、积分查询、签到及符合条件的奖励操作。查询本身不会领取奖励。签到和领取会改变账号状态，请按需操作，并检查宿主的自动签到设置。
 - 生图与编辑使用非流式响应。编辑支持 JSON 内联 data URL 或 multipart 文件上传，接受 PNG、JPEG、WebP。参考图 1–16 张，单张最多 10 MiB，内联数据合计最多 14 MiB，图片请求正文最多 16 MiB。不支持蒙版或远程参考图链接。返回内联图片或允许来源的 HTTPS 链接；适配层不主动下载链接。
 
+## 上游内核更新检查与移植提示
+
+本插件的独立账号内核直接来自上游 [`ProvidersPlugin/Agent2Providers`](https://github.com/ProvidersPlugin/Agent2Providers) 的 `agent2api-wasm-workbuddy` 预编译 WASM，外层 `src/` 为 Magpie 自写适配层。插件提供只读的上游正式版检查，方便及时发现并人工移植上游更新：
+
+- **卡片按钮**：在 WorkBuddy 账号用量卡片的操作按钮区，首项固定为上游内核按钮。检测到新版时显示「上游内核有新版 vX.Y.Z（查看移植）」；已最新时显示当前内核版本；未检查或离线失败时可点击手动检查。
+- **点击行为**：强制联网重新检查。若有新版，卡片消息会给出精简变更摘要、变更文件统计、`wasm.json` 差异结论和完整移植清单，同时自动用浏览器打开上游 GitHub 对比页（`compare/wasm-workbuddy-v旧版...wasm-workbuddy-v新版`）；若已最新或检查失败，则给出对应提示。
+- **后台检查与通知**：插件加载（Magpie 运行时提供 `client.tui.showToast`）后会在后台检查一次，发现新版本时弹一次 toast 提醒；同一上游版本只提醒一次，记录保存在 `~/.cache/magpie-workbuddy/upstream-notified.json`，不污染检查结果缓存 `~/.cache/magpie-workbuddy/upstream.json`。
+- **缓存、断网与代理回退**：正常结果缓存 6 小时；打开卡片优先使用缓存、零网络等待，缓存过期时后台刷新。联网失败时有旧缓存则回退到旧缓存并标注，无缓存则如实报错。直连 GitHub 不通时会自动尝试环境变量代理、`127.0.0.1:7897`、`git config http.proxy`、`127.0.0.1:17895` 以及直连兜底；拉取版本以 `git ls-remote` 正式 tag（`wasm-workbuddy-vX.Y.Z`，排除 `intl`、`beta` 与 `^{}`）为准，失败再用 `releases.atom` 兜底。
+- **绝不自动升级**：本功能只读上游信息，绝不自动下载或替换 WASM、不修改续期或账号逻辑。
+- **移植时必须同步的位置**：
+  1. 替换 `core/workbuddy.wasm`；
+  2. 同步 `core/pack.json` 的 `version` 和 `signature.value`（直接取上游新版 `pack.json`）；
+  3. 修改 `src/abi.mjs` 中硬编码的期望 SHA-256 和报错文案里的版本号——**只换 WASM 不改这里会报「模块校验失败」**；
+  4. 按提示核对 `core/wasm.json`（宿主能力、origin、内存/并发要求）与 `src/` 宿主桥接；若上游改动了续期/刷新凭据/会话逻辑（卡片摘要会自动提示），重点核对 `src/account.mjs` 与 `src/host.mjs` 的续期适配。
+- **注意**：本功能已包含在仓库代码中，从 `github:Hal-Wang17/magpie-workbuddy` 正常安装或升级即可保留；请勿用旧版本地压缩包覆盖 `src/`。
+
 ## 独立账号入口的续期与故障处理
 
 - 提交续期前先记录进度，取得新授权后先核验身份，通过后才替换原授权。资料核验暂时限流时，稍后重试可继续核验，宿主重启后也能恢复。请避免在续期过程中同时为该账号改名。
 - 续期被明确拒绝时请重新登录。若提示 `refresh_outcome_uncertain`，说明上次提交结果无法确认；为避免重复使用一次性凭据，插件不会自动再提交，请重新网页登录。若提示身份不一致，先确认所选账号和企业再登录。
-- 出现「模块校验失败」时请重新解压完整包，不要单独替换 WASM 或关闭校验。出现账号锁不受支持的提示时请升级 Magpie。
+- 出现「模块校验失败」时请重新解压完整包，不要单独替换 WASM 或关闭校验（人工移植上游新版内核时，必须按上文移植清单同步替换 WASM、`core/pack.json` 和 `src/abi.mjs` 中的期望 SHA-256）。出现账号锁不受支持的提示时请升级 Magpie。
 
 ## 停用与卸载
 
