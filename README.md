@@ -98,7 +98,7 @@ magpie plugin login workbuddy
 ### 在 Magpie 中查看更新
 
 - **安装方式**：从 `github:Hal-Wang17/magpie-workbuddy` 安装并跟踪 `main`。固定到旧标签或继续使用旧 ZIP 都不会获得后续的版本记录提交。
-- **自动检查**：[`check-workbuddy-upstream.yml`](.github/workflows/check-workbuddy-upstream.yml) 每天北京时间 11:17（UTC 03:17）查询上游标签，也可在 GitHub 仓库的 Actions 页面选择 **Check WorkBuddy upstream → Run workflow** 手动检查。每次检查前先运行测试，仅在发现更高的正式版本时提交记录并推送到 `main`，同一版本不会重复提交。
+- **自动检查**：[`check-workbuddy-upstream.yml`](.github/workflows/check-workbuddy-upstream.yml) 每天北京时间 11:17（UTC 03:17）查询上游标签，也可在 GitHub 仓库的 Actions 页面选择 **Check WorkBuddy upstream → Run workflow** 手动检查。每次检查前先运行上游版本检测和记录相关的测试，仅在发现更高的正式版本时提交记录并推送到 `main`，同一版本不会重复提交。
 - **查看上游新版**：仓库新增版本记录提交后，Magpie 的原生 Git 更新检查会看到远端 `main` 前进，「插件 → 已安装」会显示「有新提交」；没有更新时工作流不会提交。Magpie 0.1.7493 没有插件自定义上游徽标的接口，账号用量卡片上的更新按钮已回退，不再重新添加。
 - **提交不等于升级**：安装这个新提交只会取得版本记录，不代表内核已经移植。安装后「有新提交」可能消失，但 `upstream-release.json` 的 `latestStableVersion` 仍会高于 `core/pack.json` 的 `version`，直到人工完成移植。插件的 `package.json` 版本与 WorkBuddy 内核版本相互独立。
 - **读取记录**：`upstream-release.json` 的 `latestStableVersion` 是最新上游国内版正式号，`latestStableTag` 是精确标签，`releaseUrl` 指向上游发布页；`schemaVersion` 标识记录格式。通过 GitHub 比较 `latestStableTag` 与当前已移植版本对应的上游标签，可查看待移植改动。

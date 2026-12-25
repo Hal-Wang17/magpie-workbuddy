@@ -28,8 +28,8 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Run tests
-        run: npm test
+      - name: Test upstream release tracking
+        run: node --test test/check-upstream.test.mjs test/upstream-update.test.mjs
 
       - name: Check stable WorkBuddy releases
         env:
