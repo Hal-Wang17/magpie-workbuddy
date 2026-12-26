@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "upstreamRepository": "ProvidersPlugin/Agent2Providers",
   "component": "wasm/workbuddy",
-  "latestStableVersion": "0.1.9",
-  "latestStableTag": "wasm-workbuddy-v0.1.9",
-  "releaseUrl": "https://github.com/ProvidersPlugin/Agent2Providers/releases/tag/wasm-workbuddy-v0.1.9"
+  "latestStableVersion": "0.1.10",
+  "latestStableTag": "wasm-workbuddy-v0.1.10",
+  "releaseUrl": "https://github.com/ProvidersPlugin/Agent2Providers/releases/tag/wasm-workbuddy-v0.1.10"
 }
