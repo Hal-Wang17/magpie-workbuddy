@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
-const expected = '6fcfc2dd357d1e2a1c833e090155e1f8b164c9521c3ee77359bb3002f4dcd95b'
+const expected = 'd53bce51d236e38b259e33a9fc5cfeff7bb9f2a438f067869816c61139eed62f'
 let compiled
 
 export function coreModule() {
   if (compiled) return compiled
   const binary = readFileSync(new URL('../core/workbuddy.wasm', import.meta.url))
   if (createHash('sha256').update(binary).digest('hex') !== expected) {
-    throw new Error('WorkBuddy国内版 0.1.8 模块校验失败，请重新安装插件')
+    throw new Error('WorkBuddy国内版 0.1.9 模块校验失败，请重新安装插件')
   }
   compiled = new WebAssembly.Module(binary)
   return compiled

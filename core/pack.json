@@ -2,7 +2,7 @@
   "id": "agent2api-wasm-workbuddy",
   "name": "WorkBuddy国内版",
   "description": "提供国内版对话、传图生图与搜索，支持网页登录、凭据及本机导入与自动续期，可查积分并签到领成长奖励。",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "protocol": 1,
   "providers": [
     {
@@ -20,7 +20,7 @@
   "signature": {
     "algorithm": "ed25519",
     "keyId": "official-2026",
-    "value": "VM7NpzleTgxO1jLQEr/Nbjiw2NFu4UUXhwagkVjuAXsvQFhWgtlsoMxWoLT9Y8+q8QF/8V0/kxB04VvZVU88AQ==",
+    "value": "nDUgPTv/8lSG8717VBYB1u7aJ7e6egf75vpCUTG4p4vwxc9amSKRxqtZat3wCBp/3uUKYP1EPUg0SLGLAAKIAw==",
     "target": "wasm32-unknown-unknown"
   }
 }

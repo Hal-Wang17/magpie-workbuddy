@@ -84,7 +84,7 @@ export function accountContext(client, auth, signal, refreshing = false) {
     if (!write) return { schema, revision, value: journal?.value ?? null, compatible: schema === input.schema }
     if (input.revision !== revision || input.schema !== schema) return { updated: false }
     const next = { schema, revision: revision + 1, value: input.value }
-    if (input.value.phase === 'submitted') {
+    if (input.value === null || input.value?.phase === 'submitted') {
       const saved = await withStored(async (stored, current) => {
         if (!isDeepStrictEqual(current.secret, context.record.secret) ||
             !isDeepStrictEqual(stored.workbuddyCN.refreshJournal, journal)) return false

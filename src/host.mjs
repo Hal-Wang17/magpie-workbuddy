@@ -129,7 +129,7 @@ export async function run(method, params = {}, context = {}) {
     if (error.code === 'refresh_identity_mismatch') await context.discardPending()
     const secret = context.record?.secret
     if (method === 'token.refresh' && error.status === 401 && !secret?.workbuddyPendingRefresh &&
-        (error.code === 'workbuddy_upstream' || !secret?.refreshToken ||
+        (error.code === 'workbuddy_upstream' || error.code === 'refresh_token_expired' || !secret?.refreshToken ||
          (secret.refreshExpiresAt > 0 && secret.refreshExpiresAt <= Date.now()))) {
       error.signIn = 'expired'
     }
